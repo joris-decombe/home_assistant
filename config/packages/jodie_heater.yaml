@@ -82,15 +82,16 @@ automation:
     description: Cuts the plug 2 minutes after the heater is off between 7:00 and 17:00.
     mode: single
     triggers:
+      # Only from heat: when the plug is switched on by day the heater boots
+      # off (unavailable -> off), and jodie_heater_turn_on is about to heat it.
       - trigger: state
         entity_id: climate.heater_jodie
+        from: heat
         to: "off"
         for:
           minutes: 2
       - trigger: time
         at: "07:30:00"
-      - trigger: homeassistant
-        event: start
     conditions:
       - condition: time
         after: "07:00:00"
@@ -221,6 +222,29 @@ automation:
           entity_id: light.heater_jodie_display
 
 script:
+  # The dashboards' "Turn on Jodie's heater" tile (shown while the heater is
+  # unavailable, i.e. its plug is off by day). The heater boots off and HA
+  # takes a minute or two to reconnect, so wait for it before heating.
+  jodie_heater_turn_on:
+    alias: Turn on Jodie's heater
+    icon: mdi:radiator
+    mode: single
+    sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.jodies_room_jodies_heater
+      - wait_template: >-
+          {{ states('climate.heater_jodie') not in ['unavailable', 'unknown'] }}
+        timeout: "00:04:00"
+        continue_on_timeout: false
+      # The Wi-Fi module needs a moment after connecting.
+      - delay: "00:00:05"
+      - action: climate.set_hvac_mode
+        target:
+          entity_id: climate.heater_jodie
+        data:
+          hvac_mode: heat
+
   # Cutting the heater's power is the one thing that cleared its two stalls
   # (22 Nov, 1 Dec 2026). It came back off, with HA reconnecting by itself,
   # when power returned on 1 Dec. The automations that call it debounce

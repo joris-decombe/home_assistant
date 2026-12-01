@@ -552,6 +552,27 @@ views:
           - <<: *heat_pump
             entity: climate.heater_jodie
             name: Jodie's heater
+          # Its plug is off by day (package jodie_heater.yaml): this appears
+          # while the heater is unreachable, and powers it up and turns it on.
+          - &jodie_heater_start
+            type: conditional
+            conditions:
+              - condition: state
+                entity: climate.heater_jodie
+                state:
+                  - unavailable
+                  - unknown
+            card:
+              type: tile
+              entity: script.jodie_heater_turn_on
+              name: Turn on Jodie's heater
+              icon: mdi:radiator
+              color: deep-orange
+              tap_action:
+                action: perform-action
+                perform_action: script.jodie_heater_turn_on
+              grid_options:
+                columns: full
 
       # Lights: tap toggles, hold opens brightness / colour temperature.
       # Xiaomi lights come from the Xiaomi Home "Singapore" entry (NZ).
@@ -1045,6 +1066,7 @@ views:
                 style: icons
               - type: climate-preset-modes
                 style: icons
+          - *jodie_heater_start
           - <<: *room
             entity: sensor.miaomiaoc_sg_blt_1_1g3gbqbot4k00_t2_temperature_p_2_1
           - <<: *room

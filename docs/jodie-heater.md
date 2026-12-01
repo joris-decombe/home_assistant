@@ -48,9 +48,12 @@ help). It also whines when it is off but powered, so by day the plug is off.
 - **By day:** `jodie_heater_plug_off_by_day` cuts it 2 minutes after the
   heater is off between 07:00 and 17:00 (also at 07:30 and at HA start);
   `jodie_heater_plug_on_in_the_evening` restores it at 17:00 (and at HA start
-  after 17:00 or before 07:00). The heater is unavailable all day on
-  purpose; the watchdog only runs while the plug is on. To use it by day,
-  switch the plug on first.
+  after 17:00 or before 07:00). It only cuts after heat → off, so switching
+  the plug on by day doesn't cut it again. The heater is unavailable all day
+  on purpose; the watchdog only runs while the plug is on.
+- **To use it by day:** the dashboards show a "Turn on Jodie's heater" tile
+  while the heater is unavailable. It runs `script.jodie_heater_turn_on`:
+  plug on, wait (up to 4 min) for HA to reconnect, then heat.
 - **7:30:** if the heater still isn't `off`, `jodie_heater_morning_check`
   cuts the plug and notifies `mobile_app_plop`.
 - **`script.jodie_heater_power_cycle`:** plug off, 30 s, on, notify. Called

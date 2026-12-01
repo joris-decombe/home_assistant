@@ -221,9 +221,18 @@ has the options. The other five Tapo plugs are P110M (KLAP) and work.
   at `.54`, protocol 3.3 (keep it pinned, not auto). It reports no power or
   energy. `config/packages/jodie_heater.yaml` turns it off from 07:00,
   retrying every 5 minutes (and after an HA restart) until 07:30, when it
-  notifies `mobile_app_plop` if it's still not off, and, if it's on, its
-  display off at 20:30; its watchdog reloads the entry after 15 minutes
-  unavailable. **`docs/jodie-heater.md`** is the troubleshooting guide:
+  cuts its plug and notifies `mobile_app_plop` if it's still not off, and,
+  if it's on, its display off at 20:30; its watchdog reloads the entry after
+  15 minutes unavailable. Since 1 December 2026 it sits behind a **P110M
+  plug** (`switch.jodies_room_jodies_heater`, live watts): its state can
+  freeze for hours without going unavailable, and only cutting its power
+  clears that (it boots off, HA reconnects by itself). The plug is **off by
+  day** (07:00-17:00, once the heater is off; it whines when off but
+  powered), and is power-cycled (`script.jodie_heater_power_cycle`) when HA
+  sees it off but drawing over 100 W, or loses it for 45 minutes with the
+  plug on. The dashboards show a "Turn on Jodie's heater" tile while it is
+  unavailable (`script.jodie_heater_turn_on`: plug on, wait for HA to
+  reconnect, heat). **`docs/jodie-heater.md`** is the troubleshooting guide:
   symptoms by error code, `scripts/tuya_probe.py` (status, live listen, LAN
   scan, HA history, run in the HA container) and
   `scripts/tuya_local_entry.py` (re-key after a re-pair, disable/enable).
