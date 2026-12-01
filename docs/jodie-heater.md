@@ -13,7 +13,8 @@ network. Home Assistant controls it locally, with no cloud, through
 | Address | `192.168.168.54`, TCP 6668, protocol **3.3** (MAC `50:02:91:65:32:2d`) |
 | Device ID | `2245045250029165322d` |
 | Cloud account | Smart Life, device "Chambre Jodie (GPPH SERIES)" |
-| Automations | `config/packages/jodie_heater.yaml`: off from 07:00 (retrying until 07:30, then a notification), display off at 20:30, watchdog reload after 15 min unavailable |
+| Plug | Tapo P110M "Jodie's Heater" (`switch.jodies_room_jodies_heater`, live watts in `sensor.jodies_room_jodies_heater_current_consumption`), added 1 Dec 2026, in front of the heater |
+| Automations | `config/packages/jodie_heater.yaml`: off from 07:00 (retrying until 07:30, then the plug is cut), plug off by day (07:00-17:00), display off at 20:30, watchdog reload after 15 min unavailable, power cycles (below) |
 | Manual | [Goldair Electronic Inverter Panel Heater with WiFi (Mitre 10 NZ)](https://ccapi.mitre10.co.nz/medias/sys_master/root/hb1/hea/9155343876126/297127_ItemAssem/297127-ItemAssem.pdf) |
 | Warranty | 3 years, Goldair NZ 0800 232 633 |
 
@@ -29,12 +30,34 @@ heater in the app: that resets it and changes its key.
 | Entry offline, log error **904** "Unexpected Payload", heater pings fine | **Local key changed** (it was re-paired or reset) | [Re-key](#re-key-after-a-re-pair) |
 | Entities stay **unknown**, log error **900** "json obj data unvalid" | Key is right, but the Wi-Fi module has no state from the heater yet (seen after power-up and resets) | Press any button on the heater once |
 | Heater "ignores" commands, target stuck at **5 °C** | Preset **away** (Goldair's anti-freeze, AF), which holds 5 °C; switching back to comfort keeps 5 °C as the target | Set comfort and a real target, on the heater or in HA |
-| Commands acknowledged but nothing happens, same state reported (22 Nov 2026) | Not fully explained; a power cycle at the wall cleared it | Switch off at the wall for a few seconds |
+| Commands acknowledged but nothing happens, same state reported (22 Nov, 1 Dec 2026) | Not fully explained; a power cycle at the wall cleared it. HA's state can stay frozen for hours **without** going unavailable | Power-cycle the plug (below), or switch off at the wall for 30 s |
 | Entry loads and unloads every few seconds after changing its options | Tuya Local bug (see below) | `tuya_local_entry.py disable`, then `enable` |
 | Smart Life can't control it either | Not a hardware fault by itself: the same three causes above apply to the app | As above |
 
 An acknowledgement from the heater isn't proof that it acted: the Wi-Fi
 module echoes commands. Check the heater's display.
+
+## The plug
+
+A P110M in front of the heater (KLAP, works with HA's TP-Link integration).
+Cutting its power is the one thing that clears the stalls. After a cycle the
+heater boots **off**, and HA reconnects by itself (1 Dec 2026: no button
+press needed; before that, two entry reloads and a button press did not
+help). It also whines when it is off but powered, so by day the plug is off.
+
+- **By day:** `jodie_heater_plug_off_by_day` cuts it 2 minutes after the
+  heater is off between 07:00 and 17:00 (also at 07:30 and at HA start);
+  `jodie_heater_plug_on_in_the_evening` restores it at 17:00 (and at HA start
+  after 17:00 or before 07:00). The heater is unavailable all day on
+  purpose; the watchdog only runs while the plug is on. To use it by day,
+  switch the plug on first.
+- **7:30:** if the heater still isn't `off`, `jodie_heater_morning_check`
+  cuts the plug and notifies `mobile_app_plop`.
+- **`script.jodie_heater_power_cycle`:** plug off, 30 s, on, notify. Called
+  by `jodie_heater_ghost_heat` (HA says `off`, but the plug reads over 100 W
+  for 10 minutes; at most every 2 h) and `jodie_heater_unreachable_cycle`
+  (unavailable or unknown for 45 minutes with the plug on).
+- Untested end to end when written: none of these has fired for real yet.
 
 ## Tools
 
@@ -147,3 +170,12 @@ From `goldair_gpph_heater.yaml`:
   After a button press, a direct connection got its full state, it
   reported button changes live, and HA's 21 °C showed on its display.
   HA's history showed HA never set anti-freeze or 5 °C.
+
+- **1 December 2026:** HA's state froze at 20:29 the night before (no
+  updates, still `heat`, never unavailable), so the 07:00-07:25 off commands
+  did nothing; the heater was left on. After a wall power cycle it came back
+  on its own, `off`, 19 °C comfort. A reload and the `status` probe had given
+  only error 902 (timeout) while it was frozen. Looking at the history, HA's
+  traffic is light (one connection, a few commands), so it isn't what crashes
+  the Wi-Fi module; the 26 November reload loop and probing it by hand are
+  the exceptions. The plug was added the same day.

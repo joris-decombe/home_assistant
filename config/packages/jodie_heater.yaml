@@ -11,10 +11,11 @@
 #   that.
 # So the morning off doesn't rely on one command at 7:00: from 7:00 to 7:30
 # it turns the heater off every 5 minutes for as long as it's on (and as
-# soon as HA is back, if it restarted around 7), and at 7:30 it notifies if
-# the heater still isn't off. Turning it on by hand before 7:30 gets it
-# turned off again. The one thing HA can't do is cut its power: that needs
-# a smart plug in front of it.
+# soon as HA is back, if it restarted around 7), and at 7:30 it cuts the
+# power at the heater's P110M plug (added 1 Dec 2026) if it still isn't off.
+# Turning it on by hand before 7:30 gets it turned off again. The plug also
+# stays off by day (the heater whines when off but powered) and is power-
+# cycled when the heater is lost or ghost-heats (see below).
 # Troubleshooting (new key after a re-pair, anti-freeze at 5 °C, entities
 # stuck unknown): docs/jodie-heater.md.
 # Copy to /config/packages/ and reload automations.
@@ -51,7 +52,7 @@ automation:
 
   - id: jodie_heater_morning_check
     alias: Jodie's heater morning check
-    description: Notifies at 7:30 if Jodie's heater still isn't off.
+    description: At 7:30, cuts the power to Jodie's heater at its plug if it still isn't off.
     mode: single
     triggers:
       - trigger: time
@@ -63,17 +64,112 @@ automation:
             entity_id: climate.heater_jodie
             state: "off"
     actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.jodies_room_jodies_heater
       - action: notify.mobile_app_plop
         data:
-          title: Jodie's heater is still on
+          title: Jodie's heater was cut at the plug
           message: >-
-            {%- if is_state('climate.heater_jodie', 'heat') %}
-            It ignored half an hour of off commands and still says heat.
-            Switch it off at the wall for a few seconds: that brings it back.
-            {%- else %}
-            HA can't reach it ({{ states('climate.heater_jodie') }}), so it
-            may still be on. Check it, or switch it off at the wall.
-            {%- endif %}
+            It was still "{{ states('climate.heater_jodie') }}" at 7:30 after
+            half an hour of off commands, so its plug is off until 17:00.
+
+  # The heater whines when it's off but powered, so its plug is off by day.
+  # It needs power to be switched on, so the plug comes back at 17:00 (the
+  # heater then boots off, and HA reconnects by itself).
+  - id: jodie_heater_plug_off_by_day
+    alias: Jodie's heater plug off by day
+    description: Cuts the plug 2 minutes after the heater is off between 7:00 and 17:00.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: climate.heater_jodie
+        to: "off"
+        for:
+          minutes: 2
+      - trigger: time
+        at: "07:30:00"
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: time
+        after: "07:00:00"
+        before: "17:00:00"
+      - condition: state
+        entity_id: climate.heater_jodie
+        state: "off"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.jodies_room_jodies_heater
+
+  - id: jodie_heater_plug_on_in_the_evening
+    alias: Jodie's heater plug on in the evening
+    description: Gives the heater power back at 17:00.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "17:00:00"
+      # A restart in the evening must not leave it cut.
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: or
+        conditions:
+          - condition: time
+            after: "17:00:00"
+          - condition: time
+            before: "07:00:00"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.jodies_room_jodies_heater
+
+  # The plug's own reading is the truth: the heater draws nothing when it is
+  # off, whatever its Wi-Fi module says (it acked off commands it ignored).
+  - id: jodie_heater_ghost_heat
+    alias: Jodie's heater drawing power while off
+    description: Power-cycles the heater if it says off but the plug sees it heating.
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.jodies_room_jodies_heater_current_consumption
+        above: 100
+        for:
+          minutes: 10
+    conditions:
+      - condition: state
+        entity_id: climate.heater_jodie
+        state: "off"
+      - condition: template
+        value_template: >-
+          {{ this.attributes.last_triggered is none
+             or now() - this.attributes.last_triggered > timedelta(hours=2) }}
+    actions:
+      - action: script.jodie_heater_power_cycle
+        data:
+          reason: it says off but the plug sees it drawing {{ states('sensor.jodies_room_jodies_heater_current_consumption') }} W
+
+  - id: jodie_heater_unreachable_cycle
+    alias: Jodie's heater unreachable, power cycle
+    description: Power-cycles the heater when it has stayed unavailable or unknown for 45 minutes (a reload didn't help).
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: climate.heater_jodie
+        to:
+          - unavailable
+          - unknown
+        for:
+          minutes: 45
+    conditions:
+      - condition: state
+        entity_id: switch.jodies_room_jodies_heater
+        state: "on"
+    actions:
+      - action: script.jodie_heater_power_cycle
+        data:
+          reason: HA lost it for 45 minutes
 
   - id: jodie_heater_watchdog
     alias: Jodie's heater watchdog
@@ -85,6 +181,12 @@ automation:
       - trigger: time_pattern
         minutes: /5
     conditions:
+      # With the plug off by day the heater is unavailable on purpose.
+      - condition: state
+        entity_id: switch.jodies_room_jodies_heater
+        state: "on"
+        for:
+          minutes: 15
       - condition: state
         entity_id: climate.heater_jodie
         state:
@@ -117,3 +219,27 @@ automation:
       - action: light.turn_off
         target:
           entity_id: light.heater_jodie_display
+
+script:
+  # Cutting the heater's power is the one thing that cleared its two stalls
+  # (22 Nov, 1 Dec 2026). It came back off, with HA reconnecting by itself,
+  # when power returned on 1 Dec. The automations that call it debounce
+  # themselves (a script's last_triggered is set before its first step).
+  jodie_heater_power_cycle:
+    alias: Power-cycle Jodie's heater
+    mode: single
+    fields:
+      reason:
+        description: Why, for the notification.
+    sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.jodies_room_jodies_heater
+      - delay: "00:00:30"
+      - action: switch.turn_on
+        target:
+          entity_id: switch.jodies_room_jodies_heater
+      - action: notify.mobile_app_plop
+        data:
+          title: Jodie's heater was power-cycled
+          message: "Cut its power for 30 s because {{ reason | default('it stopped responding') }}. It should come back off."
