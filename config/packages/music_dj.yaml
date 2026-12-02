@@ -1,0 +1,183 @@
+# Music "DJ" by voice or text, through Assist (the default conversation agent,
+# which is what the Companion apps' Assist button and the MCP server talk to).
+# Say or type "play jazz", "put on peaceful piano", "mets du synthwave",
+# "play something" or "surprise me". It plays on the rooms switched on in
+# music.yaml (the dining room if none), shuffled, like the mood tiles.
+#
+# What it understands: a mood (the keys and names in sensor.music_moods'
+# catalogue, plus a few synonyms below), then any playlist in that catalogue by
+# name, then anything in the Sonos library or favourites (add a favourite in
+# the Sonos app and it can be asked for by name). Spotify's own AI DJ has no
+# API, and the Spotify integration can't search, so artist and song requests
+# aren't possible without a Spotify search source.
+# Typing works as is. Voice needs Assist's pipeline (assist_pipeline, which the
+# Pi's trimmed config leaves out to save memory) and a speech-to-text engine;
+# until then dictate with the keyboard's microphone.
+# Copy to /config/packages/ and reload scripts and automations.
+
+script:
+  music_dj:
+    alias: Music DJ
+    icon: mdi:account-music
+    mode: single
+    fields:
+      request:
+        description: What to play, in the user's words ("jazz", "peaceful piano"). Empty picks a mood of the moment.
+        required: false
+    sequence:
+      - variables:
+          q: >-
+            {{ (request | default('', true)) | lower
+               | regex_replace('[^a-zà-ÿ0-9 ]', ' ')
+               | regex_replace('\b(some|the|music|musique|please|du|de la|des|un peu de|une|un)\b', ' ')
+               | regex_replace(' +', ' ') | trim }}
+          cat: "{{ state_attr('sensor.music_moods', 'catalogue') or {} }}"
+          aliases:
+            chill: focus
+            lofi: focus
+            study: focus
+            work: focus
+            concentration: focus
+            relax: winddown
+            relaxing: winddown
+            sleep: winddown
+            calm: winddown
+            bedtime: winddown
+            dance: upbeat
+            party: upbeat
+            happy: upbeat
+            cheerful: upbeat
+            energetic: upbeat
+            coffee: acoustic
+            guitar: acoustic
+            bossa nova: jazz
+            retro: synthwave
+            comptines: kids
+            children: kids
+            enfants: kids
+            diner: dinner
+            dîner: dinner
+          # An exact mood word wins ("piano" is a mood, not the first playlist
+          # with Piano in its name).
+          exact: >-
+            {% set ns = namespace(k='') %}
+            {% for k, m in cat.items() if k == q or (m.name | lower) == q %}{% set ns.k = k %}{% endfor %}
+            {% if not ns.k %}{% set ns.k = aliases.get(q, '') %}{% endif %}
+            {{ ns.k }}
+          playlist: >-
+            {% set ns = namespace(hit=none) %}
+            {% if not exact and q | length > 2 %}
+              {% for k, m in cat.items() %}{% for p in m.playlists %}
+                {% if ns.hit is none and q in (p[0] | lower) %}{% set ns.hit = p %}{% endif %}
+              {% endfor %}{% endfor %}
+            {% endif %}
+            {{ ns.hit }}
+          # A mood word inside a longer phrase ("some relaxing jazz").
+          loose: >-
+            {% set ns = namespace(k='') %}
+            {% if q and not exact and playlist is none %}
+              {% for k, m in cat.items() if not ns.k and (k in q or (m.name | lower) in q) %}{% set ns.k = k %}{% endfor %}
+              {% for w, k in aliases.items() if not ns.k and w in q %}{% set ns.k = k %}{% endfor %}
+            {% endif %}
+            {{ ns.k }}
+          mood: "{{ exact or loose }}"
+          rooms: >-
+            {% set on = ['input_boolean.music_living_room', 'input_boolean.music_dining_room',
+                         'input_boolean.music_hallway'] | select('is_state', 'on') | list %}
+            {{ on or ['input_boolean.music_dining_room'] }}
+      - choose:
+          # Nothing asked: one of the moment's three moods.
+          - conditions: "{{ not q }}"
+            sequence:
+              - action: script.music_play_mood
+                data:
+                  slot: "{{ range(1, 4) | random }}"
+              - variables:
+                  result:
+                    said: Putting something on for the moment.
+              - stop: Done
+                response_variable: result
+          - conditions: "{{ mood != '' }}"
+            sequence:
+              - action: script.music_play_mood
+                data:
+                  mood: "{{ mood }}"
+              - variables:
+                  result:
+                    said: "Putting on {{ cat[mood].name }}."
+              - stop: Done
+                response_variable: result
+          - conditions: "{{ playlist is not none }}"
+            sequence:
+              - action: script.music_play_playlist
+                data:
+                  playlist: "spotify:playlist:{{ playlist[1] }}"
+                  rooms: "{{ rooms }}"
+              - variables:
+                  result:
+                    said: "Putting on {{ playlist[0] }}."
+              - stop: Done
+                response_variable: result
+        default:
+          # Not a mood or a catalogue playlist: the Sonos library and favourites.
+          - action: media_player.search_media
+            target:
+              entity_id: media_player.tv_room
+            data:
+              search_query: "{{ q }}"
+            response_variable: found
+            continue_on_error: true
+          - variables:
+              # The response holds objects, not dicts: read their fields.
+              hits: >-
+                {% set r = found['media_player.tv_room'] if found is mapping and 'media_player.tv_room' in found else none %}
+                {{ (r.result if r is not none else []) | list | count }}
+              hit_id: >-
+                {% set r = found['media_player.tv_room'] if found is mapping and 'media_player.tv_room' in found else none %}
+                {{ r.result[0].media_content_id if r is not none and r.result else '' }}
+              hit_type: >-
+                {% set r = found['media_player.tv_room'] if found is mapping and 'media_player.tv_room' in found else none %}
+                {{ r.result[0].media_content_type if r is not none and r.result else '' }}
+              hit_title: >-
+                {% set r = found['media_player.tv_room'] if found is mapping and 'media_player.tv_room' in found else none %}
+                {{ r.result[0].title if r is not none and r.result else '' }}
+          - if: "{{ hit_id != '' }}"
+            then:
+              - action: media_player.play_media
+                target:
+                  entity_id: "{{ states('sensor.music_speaker') }}"
+                data:
+                  media_content_id: "{{ hit_id }}"
+                  media_content_type: "{{ hit_type }}"
+              - variables:
+                  result:
+                    said: "Putting on {{ hit_title }}."
+              - stop: Done
+                response_variable: result
+            else:
+              - variables:
+                  result:
+                    said: >-
+                      I don't know "{{ q }}". Try {{ cat.values() | map(attribute='name') | join(', ') }},
+                      or the name of a playlist, or a favourite saved in the Sonos app.
+              - stop: Done
+                response_variable: result
+
+automation:
+  - id: music_dj_voice
+    alias: Music DJ (Assist)
+    description: Plays what Assist is asked for ("play jazz", "put on peaceful piano", "play something").
+    mode: single
+    triggers:
+      - trigger: conversation
+        command:
+          - "[dj] (play|put on) [some] {request}"
+          - "(play something|surprise me|dj)"
+          - "(mets|joue|lance) [du|de la|des|un peu de] {request}"
+          - "(mets|joue|lance) quelque chose"
+    actions:
+      - action: script.music_dj
+        data:
+          request: "{{ trigger.slots.request | default('') }}"
+        response_variable: dj
+      - set_conversation_response: "{{ dj.said }}"

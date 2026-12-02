@@ -1,0 +1,245 @@
+# The wall phone (Galaxy Note 9, HA Android companion app) gets what the
+# kitchen iPad's kiosk mode has (config/packages/ipad.yaml): screen
+# brightness and timeout by phase of day, waking for whoever comes home, a
+# nightly reload, and charging from a smart plug between 40 and 60%. Details
+# and the phone's own settings: docs/wall-phone.md.
+#
+# The Android app has no screensaver and no camera-motion wake, so the
+# differences from the iPad are: no "dim" (the screen stays lit at the phase's
+# brightness, or goes off), a touch wakes it at night, and the dashboard goes
+# back to Home only on a phase change or the nightly reload, not after idle.
+# Commands go to notify.mobile_app_wallphone_notes_9:
+#   command_screen_brightness_level  title: 0-255 (needs "Modify system
+#                                     settings" for the app)
+#   command_auto_screen_brightness   title: turn_on / turn_off
+#   command_screen_off_timeout       title: seconds
+#   command_screen_on                wakes the screen
+#   command_webview                  no title reloads; a path opens that view
+# Copy to /config/packages/ and reload template entities and automations.
+
+template:
+  # Same rules as the iPad's phase (docs/ipad.md): night from 23:00 (midnight
+  # on Friday and Saturday) to 06:30, weekday mornings from 05:10, away when
+  # Joris and Pauline are both out, and an earthquake beats everything.
+  - sensor:
+      - name: Wall phone screen phase
+        unique_id: wall_phone_screen_phase
+        icon: mdi:cellphone-screenshot
+        state: >
+          {% set t = now().strftime('%H:%M') %}
+          {% set bedtime = '24:00' if now().weekday() in [4, 5] else '23:00' %}
+          {% if is_state('binary_sensor.wellington_earthquake', 'on') %}quake
+          {% elif not (is_state('person.joris', 'home') or is_state('person.pauline', 'home')) %}away
+          {% elif now().weekday() < 5 and '05:10' <= t < '06:30' %}morning
+          {% elif t >= bedtime or t < '06:30' %}night
+          {% elif is_state('sun.sun', 'below_horizon') %}evening
+          {% else %}day{% endif %}
+
+automation:
+  # Brightness and screen timeout for the phase. "timeout" is how long the
+  # screen stays on after the last touch: 30 minutes (the Note 9's longest)
+  # while lit, refreshed every 20 minutes below, and 15 s to go black.
+  - id: wall_phone_kiosk_phase
+    alias: Wall phone brightness and screen
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: sensor.wall_phone_screen_phase
+        not_to: [unknown, unavailable]
+      - trigger: homeassistant
+        event: start
+    actions:
+      - variables:
+          phase: "{{ states('sensor.wall_phone_screen_phase') }}"
+          settings:
+            day: {brightness: 204, timeout: 1800}
+            evening: {brightness: 102, timeout: 1800}
+            night: {brightness: 51, timeout: 30}
+            morning: {brightness: 102, timeout: 1800}
+            away: {brightness: 90, timeout: 15}
+            quake: {brightness: 255, timeout: 1800}
+          s: "{{ settings.get(phase, settings.day) }}"
+      - action: notify.mobile_app_wallphone_notes_9
+        data:
+          message: command_auto_screen_brightness
+          title: turn_off
+      - action: notify.mobile_app_wallphone_notes_9
+        data:
+          message: command_screen_brightness_level
+          title: "{{ s.brightness }}"
+      - action: notify.mobile_app_wallphone_notes_9
+        data:
+          message: command_screen_off_timeout
+          title: "{{ s.timeout }}"
+      - choose:
+          # Lit phases wake the screen (a quake and the morning too).
+          - conditions: "{{ s.timeout > 60 }}"
+            sequence:
+              - action: notify.mobile_app_wallphone_notes_9
+                data:
+                  message: command_screen_on
+          # Heading for black: leave the dashboard on Home for the next touch.
+          - conditions: "{{ phase in ['night', 'away'] }}"
+            sequence:
+              - action: notify.mobile_app_wallphone_notes_9
+                data:
+                  message: command_webview
+                  title: /wall-phone/home
+
+  # The 30-minute timeout is the longest the phone allows, so wake it again
+  # before it runs out while the screen should be lit.
+  - id: wall_phone_kiosk_keep_lit
+    alias: Wall phone stays lit
+    triggers:
+      - trigger: time_pattern
+        minutes: /20
+    conditions:
+      - condition: template
+        value_template: >
+          {{ states('sensor.wall_phone_screen_phase')
+             in ['day', 'evening', 'morning', 'quake'] }}
+    actions:
+      - action: notify.mobile_app_wallphone_notes_9
+        data:
+          message: command_screen_on
+
+  # Wake up for whoever just came home, except at night.
+  - id: wall_phone_kiosk_arrival
+    alias: Wall phone wakes when someone comes home
+    triggers:
+      - trigger: state
+        entity_id: [person.joris, person.pauline]
+        to: home
+    conditions:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: sensor.wall_phone_screen_phase
+            state: night
+    actions:
+      - action: notify.mobile_app_wallphone_notes_9
+        data:
+          message: command_screen_on
+
+  # A fresh page every night: a dashboard left open for days slowly gains
+  # memory (charts redraw every few seconds). Goes to Home as well.
+  - id: wall_phone_kiosk_nightly_reload
+    alias: Wall phone reloads the dashboard at night
+    triggers:
+      - trigger: time
+        at: "04:00:00"
+    actions:
+      - action: notify.mobile_app_wallphone_notes_9
+        data:
+          message: command_webview
+          title: /wall-phone/home
+
+  # A phone that never unplugs will swell its battery, and lithium ages
+  # slowest cycling shallowly around half charge. A smart plug ("Wall phone
+  # charger", switch.wall_phone_charger) keeps it between 40 and 60%, like the
+  # iPad's. Does nothing until that plug exists. Every 10 minutes it checks
+  # the plug matches the battery (a missed trigger, a plug switched by hand,
+  # a power cut); if the battery stops reporting (unavailable, or unchanged
+  # for 6 hours) it charges, so the phone never runs flat.
+  - id: wall_phone_charging
+    alias: Wall phone charges between 40 and 60%
+    mode: queued
+    max: 3
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.wallphone_notes_9_battery_level
+        below: 41
+      - trigger: numeric_state
+        entity_id: sensor.wallphone_notes_9_battery_level
+        above: 59
+      - trigger: state
+        entity_id: sensor.wallphone_notes_9_battery_level
+        to: [unknown, unavailable]
+        for: "00:30:00"
+      - trigger: state
+        entity_id: switch.wall_phone_charger
+        from: unavailable
+      - trigger: time_pattern
+        minutes: /10
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - "{{ states('switch.wall_phone_charger') in ['on', 'off'] }}"
+    actions:
+      - variables:
+          low: 40
+          high: 60
+          level: "{{ states('sensor.wallphone_notes_9_battery_level') | float(-1) }}"
+          stale: >
+            {{ not has_value('sensor.wallphone_notes_9_battery_level')
+               or now() - states.sensor.wallphone_notes_9_battery_level.last_changed
+                  > timedelta(hours=6) }}
+          plug_on: "{{ is_state('switch.wall_phone_charger', 'on') }}"
+          # Between the two limits, keep doing what it was doing.
+          charge: >
+            {{ stale or level <= low or (plug_on and level < high) }}
+      - if: "{{ charge != plug_on }}"
+        then:
+          - action: "switch.turn_{{ 'on' if charge else 'off' }}"
+            target:
+              entity_id: switch.wall_phone_charger
+
+  # The plug is on but the phone isn't charging: a loose cable or a dead
+  # charger. Say so once per charge, while there's still battery left.
+  - id: wall_phone_charger_check
+    alias: Wall phone charger not charging
+    triggers:
+      - trigger: state
+        entity_id: switch.wall_phone_charger
+        to: "on"
+        for: "00:20:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.wallphone_notes_9_is_charging
+        state: "off"
+      - "{{ has_value('sensor.wallphone_notes_9_battery_level') }}"
+    actions:
+      - action: notify.mobile_app_plop
+        data:
+          title: Wall phone isn't charging
+          message: >
+            Its plug has been on for 20 minutes but the phone isn't charging
+            ({{ states('sensor.wallphone_notes_9_battery_level') }}%). Check
+            the cable and charger.
+
+  # Black after 23:00 unless something moves: the screen times out in 30 s,
+  # and movement in front of the kitchen iPad's camera lights it again (the
+  # phone has no motion sensor of its own).
+  - id: wall_phone_kiosk_night_motion
+    alias: Wall phone wakes on movement at night
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ipad_camera_motion
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: sensor.wall_phone_screen_phase
+        state: night
+    actions:
+      - action: notify.mobile_app_wallphone_notes_9
+        data:
+          message: command_screen_on
+
+  # Light or dark by the sun, not by Android's own schedule (which got
+  # stuck): the server's default theme flips at sunset and sunrise, and the
+  # wall phone's views have no theme of their own, so they follow it.
+  # South Coast Wall Day / Night are in config/themes/south_coast.yaml.
+  - id: wall_phone_theme
+    alias: Wall phone theme follows the sun
+    triggers:
+      - trigger: state
+        entity_id: sun.sun
+        to: [above_horizon, below_horizon]
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: frontend.set_theme
+        data:
+          name: >-
+            {{ 'South Coast Wall Night' if is_state('sun.sun', 'below_horizon')
+               else 'South Coast Wall Day' }}

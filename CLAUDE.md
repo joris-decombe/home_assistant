@@ -100,8 +100,15 @@ Pi within minutes (even SSH), so since 2026-11-07:
   minus bluetooth, cloud, go2rtc, assist_pipeline, usage_prediction, usb and
   homeassistant_alerts. `stream` stays (Tapo Control needs it) and so does
   `conversation` (the MCP server needs it).
+- **Out-of-memory kills** (21:25 on 1 Dec, 05:41 on 2 Dec 2026) took HA core
+  down twice with swap half full; see `docs/jodie-heater.md` (History). The
+  Tapo Control camera streams were the suspect: **live view is disabled**
+  (`docs/tapo-cameras.md`).
 - Disabled config entries: **HACS** (enable it to install or update cards,
-  then disable it again), go2rtc, Apple TV and the Deco router's UPnP. The
+  then disable it again), go2rtc, Apple TV and the Deco router's UPnP, and
+  since 2 December 2026 **Tapo Control** (so no camera entities, battery
+  levels or Cameras tab; `docs/tapo-cameras.md`), Google Cast, Thread, Radio
+  Browser, IPP and Analytics, all for memory. The
   apexcharts card loads from `/local/community/apexcharts-card/`, not
   `/hacsfiles/`, so it works with HACS off.
 - Matter Server came back, stopped, with the old SD data.
@@ -146,7 +153,8 @@ the panorama no longer lines up under it.
   `weather.get_forecasts`. Excluded from the recorder.
 - `select.ceiling_lights` and its scripts: Off / Night / Full for both Yeelight
   ceiling lights.
-- `sensor.heat_pumps_today`.
+- `sensor.heat_pumps_today` (named "Heating today": the two heat pumps plus
+  Jodie's heater from its plug's daily meter; the entity ID kept its old name).
 - `sensor.home_battery`: the Alpha ESS charge level, with a templated name
   ("Charging 1.9 kW", "Discharging 640 W", "Battery idle") and icon, so the
   Battery sensor card on both Home views shows the rate too.
@@ -206,9 +214,13 @@ and the screensaver by phase of day (awake from 05:10 on weekdays) through `noti
 (`kiosk_*` messages, which only reach the app in the foreground), and will
 charge it from `switch.ipad_charger` between 40 and 60% once that plug
 exists. Details and the iPad's own settings: `docs/ipad.md`.
-The plug bought for it, a P110(AU) at `.98`, has TPAP firmware, which
-python-kasa (HA's TP-Link integration) can't control yet; `docs/ipad.md`
-has the options. The other five Tapo plugs are P110M (KLAP) and work.
+The first plug bought for it, a P110(AU) at `.98`, has TPAP firmware, which
+python-kasa (HA's TP-Link integration) can't control yet. It now runs the
+Christmas tree ("Sapin P110") on a schedule in the Tapo app, outside HA. On
+2 December 2026 it was replaced by a P110M at `.101`, which HA discovered
+but could only add with the Tapo login (the first try got 403 at handshake1).
+Once added it gets renamed so its switch is `switch.ipad_charger`. The other
+Tapo plugs are P110M (KLAP) and work.
 
 ## Devices and integrations worth knowing
 

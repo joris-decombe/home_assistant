@@ -74,9 +74,26 @@ schedules, Remote Administration) adds a "Get a License" banner.
    **Pin windows** on, with *Ask for PIN before unpinning*; then Recent apps →
    Fully's icon → **Pin this app**. Unpin with Back + Recents held together.
    Pinning does not survive a reboot; re-pin after a power cut.
-6. Night: Settings → Display → **Dark mode** → scheduled sunset to sunrise
-   (set the Wall Phone user's HA theme to *Auto* so the dashboard follows), and
-   *Adaptive brightness* on.
+6. Night: the dashboard's light/dark look no longer depends on Android's dark
+   mode (its sunset schedule got stuck). The views set no theme, and
+   `wall_phone_theme` in `config/packages/wall_phone_kiosk.yaml` switches HA's
+   *default* theme between **South Coast Wall Day** and **Night** at sunrise and
+   sunset (`frontend.set_theme`). Keep the Wall Phone user's profile theme on
+   the default. This also changes the default theme for anyone else on the
+   default theme (the Overview in a browser, say): pick a theme in their
+   profile to opt out.
+7. After 23:00 the screen goes black 30 s after the last touch and lights up
+   again when the kitchen iPad's camera sees movement
+   (`binary_sensor.ipad_camera_motion`).
+
+**DJ.** Ask Assist for music (type, or dictate with the keyboard): "play jazz",
+"put on peaceful piano", "mets du synthwave", "surprise me". The automation
+and script are in [`config/packages/music_dj.yaml`](../config/packages/music_dj.yaml).
+It knows the moods and playlists of `sensor.music_moods` and any Sonos
+favourite, and plays them in the rooms switched on. Spotify's own AI DJ has no
+API and HA can't search Spotify, so artists and songs need a favourite saved
+in the Sonos app. Voice needs `assist_pipeline` (left out of the Pi's config
+to save memory) and a speech-to-text engine.
 
 Stuck in Fully's settings-less screen: swipe in from the left edge for its menu.
 
