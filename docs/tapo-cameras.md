@@ -194,3 +194,15 @@ whether the OOM kills stop (`journalctl --no-pager | grep -i oom` on the host).
 (`tap_action: more-info` on the entity; see git history). If the kills continue
 with live view off, the next suspects are the hubs' siren entities and the
 Tapo Control update interval.
+
+**Also disabled, 2 December 2026, 23:00:** the two hubs' sirens
+(`siren.tapo_hub_garage_siren`, `siren.tapo_hub_maison_siren`), the other
+Tapo Control entities whose updates took over 10 s every minute and aren't on
+any dashboard. The cameras' own sirens stay.
+
+**Why the Cloudflare tunnel dropped:** it isn't a tunnel fault. The kernel's
+OOM killer picks Cloudflared first (the Supervisor gives add-ons
+`oom_score_adj` 200), so it died at 12:52, 14:14 and 22:02 on 2 Dec, and
+the Supervisor's watchdog restarts it within seconds; while the Pi is
+thrashing swap it can take minutes to reconnect (Cloudflare shows 1033 or
+502 meanwhile). Fixing the memory pressure fixes the tunnel.
