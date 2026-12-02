@@ -147,3 +147,14 @@ From `goldair_gpph_heater.yaml`:
   After a button press, a direct connection got its full state, it
   reported button changes live, and HA's 21 °C showed on its display.
   HA's history showed HA never set anti-freeze or 5 °C.
+- **1–2 December 2026:** the heater ran fine all night (its power level kept
+  changing, its plug was on). What "lost control over HA" was the Pi running
+  out of memory: the kernel's OOM killer killed HA core at 21:25 on 1 Dec
+  (Cloudflared first) and at 05:41 on 2 Dec (HA's python, 400 MB resident,
+  with 374 MB of the 768 MB zram swap in use), and the Supervisor restarted
+  it. Look in `journalctl --no-pager | grep -i oom` on the host. The log
+  before each kill is full of Tapo Control updates taking over 10 s
+  (`camera.*_sd_stream_direct`, the hubs' sirens): the likely hog (live view disabled on 2 Dec: see `docs/tapo-cameras.md`).
+- Its display switch is `light.heater_jodie_display` (a tile on the Climate
+  views). It turns off at 20:30, and 30 s after the heater starts heating
+  between 20:30 and 07:00.

@@ -312,10 +312,15 @@ script:
     fields:
       slot:
         description: Which of the moment's three moods (1, 2 or 3)
-        required: true
+        required: false
+      mood:
+        description: A mood's key in the catalogue (jazz, piano...), instead of a slot
+        required: false
     sequence:
       - variables:
-          key: "{{ (state_attr('sensor.music_moods', 'moods') or [])[slot | int(1) - 1] | default('') }}"
+          key: >-
+            {{ mood if mood is defined and mood
+               else (state_attr('sensor.music_moods', 'moods') or [])[slot | default(1) | int(1) - 1] | default('') }}
           mood: "{{ (state_attr('sensor.music_moods', 'catalogue') or {}).get(key) }}"
       - condition: "{{ mood is mapping }}"
       - variables:

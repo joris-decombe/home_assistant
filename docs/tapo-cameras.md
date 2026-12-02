@@ -35,7 +35,9 @@ lives only in that config entry (`.storage/core.config_entries` on the Pi).
 Setup choices: motion sensor, webhooks, time sync and "Use Stream from Home
 Assistant" all **off**. They are ONVIF/RTSP features the hubs don't have.
 
-- Live view: `camera.camera_*_sd_stream_direct` (1280×720, ~13 fps). The Pi 3
+- Live view: **off since 2 December 2026**: `camera.camera_front_door_sd_stream_direct`
+  and `camera.camera_garage_sd_stream_direct` are disabled (see below). They
+  were 1280×720, ~13 fps. The Pi 3
   transcodes it to MJPEG with ffmpeg, about one core while someone watches. The
   HD entities (2560×1440) work but are too heavy for the Pi, and their
   background still-image refresh took over 10 s every few minutes, so both
@@ -171,3 +173,24 @@ over host SSH): if swap climbs back to full, disable it again.
 day or two instead of the whole retention window, one camera at a time, and
 stop after a failed sync instead of retrying it at every start; and check
 that a download streams to disk rather than holding the clip in memory.
+
+## Disabled: live view (2 December 2026)
+
+**State:** both `camera.camera_*_sd_stream_direct` entities are disabled in the
+entity registry (by user), so there is no live video anywhere, and the dashboards'
+camera pictures (the latest-clip frame) no longer have a play button. Tapo Control
+itself, the battery sensors, the sirens and the hubs stay.
+
+**Why:** the Pi ran out of memory twice that night (21:25 on 1 Dec and 05:41 on
+2 Dec) and the kernel killed Home Assistant core (about 400 MB resident, swap
+half full). Before each kill the log was full of Tapo Control entity updates
+taking over 10 s (`camera.*_sd_stream_direct` 133 times in 14 hours, plus the
+hubs' sirens). It isn't proven that the streams are the cause: watch for
+whether the OOM kills stop (`journalctl --no-pager | grep -i oom` on the host).
+
+**Restore:** Settings → Devices → each camera → enable its SD stream entity
+(or `config/entity_registry/update` with `disabled_by: null`), then put the
+`Live` play-circle element back in the dashboards' picture-elements cards
+(`tap_action: more-info` on the entity; see git history). If the kills continue
+with live view off, the next suspects are the hubs' siren entities and the
+Tapo Control update interval.

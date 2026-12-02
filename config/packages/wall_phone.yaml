@@ -1,5 +1,5 @@
 # Wall-phone dashboard helpers: the hourly forecast sensor, the ceiling
-# lights' Off / Night / Full control with its one-tap scripts, today's
+# lights' off / Night / Full control with its one-tap scripts, today's
 # heat-pump energy, the battery's charge rate, the car charger's status and
 # the dashboards' Charge now switch.
 #
@@ -49,7 +49,8 @@ template:
             {% endfor %}
             {{ ns.out }}
 
-  # Ceiling lights as one Off / Night / Full control for the wall phone. Each
+  # Ceiling lights as one off / Night / Full control (lower-case "off": a tile
+  # colours its icon for any state but exactly "off", so "Off" looked lit) for the wall phone. Each
   # Yeelight ceiling light has a Day (main light) and Night (moonlight)
   # effect; the Xiaomi light group doesn't expose them, so this drives both
   # lights directly. The state is read back from the lights, so it stays
@@ -61,12 +62,12 @@ template:
           {% if is_state('script.ceiling_lights_toggle', 'on') or is_state('script.ceiling_lights_flip_mode', 'on') %}mdi:timer-sand
           {% else %}{{ {'Night': 'mdi:weather-night', 'Full': 'mdi:ceiling-light-multiple'}
                        .get(this.state, 'mdi:ceiling-light-multiple-outline') }}{% endif %}
-        options: "{{ ['Off', 'Night', 'Full'] }}"
+        options: "{{ ['off', 'Night', 'Full'] }}"
         state: >
           {% set on = ['light.yeelink_sg_594287415_ceiling22_s_2_light',
                        'light.yeelink_sg_594289920_ceiling22_s_2_light']
                       | select('is_state', 'on') | list %}
-          {% if not on %}Off
+          {% if not on %}off
           {% elif on | map('state_attr', 'effect') | select('eq', 'Night') | list | count == on | count %}Night
           {% else %}Full{% endif %}
         select_option:
@@ -75,7 +76,7 @@ template:
                 - light.yeelink_sg_594287415_ceiling22_s_2_light
                 - light.yeelink_sg_594289920_ceiling22_s_2_light
           - choose:
-              - conditions: "{{ option == 'Off' }}"
+              - conditions: "{{ option == 'off' }}"
                 sequence:
                   - action: light.turn_off
                     target:
@@ -279,7 +280,7 @@ script:
     sequence:
       - variables:
           was: "{{ states('select.ceiling_lights') }}"
-      - if: "{{ is_state('select.ceiling_lights', 'Off') }}"
+      - if: "{{ is_state('select.ceiling_lights', 'off') }}"
         then:
           - action: light.turn_on
             target:
@@ -291,7 +292,7 @@ script:
             target:
               entity_id: select.ceiling_lights
             data:
-              option: "Off"
+              option: "off"
       - wait_template: "{{ states('select.ceiling_lights') != was }}"
         timeout: 20
 

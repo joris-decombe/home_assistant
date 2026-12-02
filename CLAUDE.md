@@ -100,6 +100,10 @@ Pi within minutes (even SSH), so since 2026-11-07:
   minus bluetooth, cloud, go2rtc, assist_pipeline, usage_prediction, usb and
   homeassistant_alerts. `stream` stays (Tapo Control needs it) and so does
   `conversation` (the MCP server needs it).
+- **Out-of-memory kills** (21:25 on 1 Dec, 05:41 on 2 Dec 2026) took HA core
+  down twice with swap half full; see `docs/jodie-heater.md` (History). The
+  Tapo Control camera streams were the suspect: **live view is disabled**
+  (`docs/tapo-cameras.md`).
 - Disabled config entries: **HACS** (enable it to install or update cards,
   then disable it again), go2rtc, Apple TV and the Deco router's UPnP. The
   apexcharts card loads from `/local/community/apexcharts-card/`, not

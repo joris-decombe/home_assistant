@@ -22,7 +22,6 @@ views:
     path: home
     icon: mdi:home
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     max_columns: 1
     # The clock, with the next sunset (by day) or sunrise (at night).
@@ -552,12 +551,30 @@ views:
           - <<: *heat_pump
             entity: climate.heater_jodie
             name: Jodie's heater
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: climate.heater_jodie
+                state:
+                  - unavailable
+                  - unknown
+            card:
+              type: tile
+              entity: script.jodie_heater_turn_on
+              name: Turn on Jodie's heater
+              icon: mdi:radiator
+              color: deep-orange
+              tap_action:
+                action: perform-action
+                perform_action: script.jodie_heater_turn_on
+              grid_options:
+                columns: full
 
       # Lights: tap toggles, hold opens brightness / colour temperature.
       # Xiaomi lights come from the Xiaomi Home "Singapore" entry (NZ).
       # Both ceiling lights (select.ceiling_lights and its scripts in
-      # config/packages/wall_phone.yaml): tap = on/off, tap the icon =
-      # Night (moonlight) <-> Full. The icon shows the current mode. Then
+      # config/packages/wall_phone.yaml): tap = on/off, and the Off / Night / Full
+      # buttons pick the mode. The icon is grey when the lights are off. Then
       # Jodie's room temperature and the vacuum (tap: start / return to dock).
       - type: grid
         cards:
@@ -567,16 +584,16 @@ views:
             icon: mdi:lightbulb-group
           - type: tile
             entity: select.ceiling_lights
-            name: Ceiling
+            name: Ceiling lights
             color: amber
             tap_action:
               action: perform-action
               perform_action: script.ceiling_lights_toggle
-            icon_tap_action:
-              action: perform-action
-              perform_action: script.ceiling_lights_flip_mode
             grid_options:
-              columns: 6
+              columns: full
+            features_position: inline
+            features:
+              - type: select-options
           - &light
             type: tile
             entity: switch.lampe_salon
@@ -946,7 +963,6 @@ views:
     path: climate
     icon: mdi:thermostat
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     # The title over the theme's panorama, with one live line.
     header:
@@ -1045,6 +1061,33 @@ views:
                 style: icons
               - type: climate-preset-modes
                 style: icons
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: climate.heater_jodie
+                state:
+                  - unavailable
+                  - unknown
+            card:
+              type: tile
+              entity: script.jodie_heater_turn_on
+              name: Turn on Jodie's heater
+              icon: mdi:radiator
+              color: deep-orange
+              tap_action:
+                action: perform-action
+                perform_action: script.jodie_heater_turn_on
+              grid_options:
+                columns: full
+          - type: tile
+            entity: light.heater_jodie_display
+            name: Heater display
+            icon: mdi:led-on
+            color: amber
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
           - <<: *room
             entity: sensor.miaomiaoc_sg_blt_1_1g3gbqbot4k00_t2_temperature_p_2_1
           - <<: *room
@@ -1138,7 +1181,6 @@ views:
     path: cameras
     icon: mdi:cctv
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     # The title over the theme's panorama, with one live line.
     header:
@@ -1231,25 +1273,12 @@ views:
                 color: green
                 tap_action:
                   action: none
-          # Latest clip's frame; the play button opens live video.
+          # Latest clip's frame (live video is off: its stream entities are disabled, see docs/tapo-cameras.md).
           - type: picture-elements
             image_entity: image.camera_front_door_last_event
             grid_options:
               columns: full
-            elements:
-              - type: icon
-                icon: mdi:play-circle
-                title: Live
-                tap_action:
-                  action: more-info
-                  entity: camera.camera_front_door_sd_stream_direct
-                style:
-                  top: 50%
-                  left: 50%
-                  color: white
-                  opacity: "0.85"
-                  --mdc-icon-size: 72px
-                  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.6))
+            elements: []
           - type: markdown
             text_only: true
             grid_options:
@@ -1331,20 +1360,7 @@ views:
             image_entity: image.camera_garage_last_event
             grid_options:
               columns: full
-            elements:
-              - type: icon
-                icon: mdi:play-circle
-                title: Live
-                tap_action:
-                  action: more-info
-                  entity: camera.camera_garage_sd_stream_direct
-                style:
-                  top: 50%
-                  left: 50%
-                  color: white
-                  opacity: "0.85"
-                  --mdc-icon-size: 72px
-                  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.6))
+            elements: []
           - type: markdown
             text_only: true
             grid_options:
@@ -1391,7 +1407,6 @@ views:
     path: music
     icon: mdi:music
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     # The title over the theme's panorama, with one live line.
     header:
@@ -1560,7 +1575,6 @@ views:
     path: kids
     icon: mdi:teddy-bear
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     # The title over the theme's panorama, with one live line.
     header:
@@ -1849,7 +1863,6 @@ views:
     path: energy
     icon: mdi:solar-power-variant
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     # The title over the theme's panorama, with one live line.
     header:
@@ -2055,7 +2068,6 @@ views:
     path: solar-charging
     icon: mdi:solar-power
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     # The title over the theme's panorama, with one live line.
     header:
@@ -2361,7 +2373,6 @@ views:
     path: quakes
     icon: mdi:pulse
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     # The title over the theme's panorama, with one live line.
     header:
@@ -2419,7 +2430,6 @@ views:
     path: system
     icon: mdi:cog-outline
     type: sections
-    theme: South Coast
     background: var(--wall-phone-background)
     # The title over the theme's panorama, with one live line.
     header:
