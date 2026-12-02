@@ -1087,6 +1087,15 @@ views:
               action: toggle
             grid_options:
               columns: 6
+          - type: tile
+            entity: sensor.jodies_room_jodies_heater_current_consumption
+            name: Heater power
+            icon: mdi:flash
+            color: deep-orange
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
           - <<: *room
             entity: sensor.miaomiaoc_sg_blt_1_1g3gbqbot4k00_t2_temperature_p_2_1
           - <<: *room
