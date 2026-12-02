@@ -210,9 +210,13 @@ and the screensaver by phase of day (awake from 05:10 on weekdays) through `noti
 (`kiosk_*` messages, which only reach the app in the foreground), and will
 charge it from `switch.ipad_charger` between 40 and 60% once that plug
 exists. Details and the iPad's own settings: `docs/ipad.md`.
-The plug bought for it, a P110(AU) at `.98`, has TPAP firmware, which
-python-kasa (HA's TP-Link integration) can't control yet; `docs/ipad.md`
-has the options. The other five Tapo plugs are P110M (KLAP) and work.
+The first plug bought for it, a P110(AU) at `.98`, has TPAP firmware, which
+python-kasa (HA's TP-Link integration) can't control yet. It now runs the
+Christmas tree ("Sapin P110") on a schedule in the Tapo app, outside HA. On
+2 December 2026 it was replaced by a P110M at `.101`, which HA discovered
+but could only add with the Tapo login (the first try got 403 at handshake1).
+Once added it gets renamed so its switch is `switch.ipad_charger`. The other
+Tapo plugs are P110M (KLAP) and work.
 
 ## Devices and integrations worth knowing
 

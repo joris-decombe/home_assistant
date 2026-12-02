@@ -106,7 +106,13 @@ If HA is down the plug stays as it is, so give it a backstop in the Tapo
 app: a schedule that turns it **on** every day at 03:00. HA turns it back off
 at 60%. Without a plug the automation does nothing.
 
-The plug bought for it in November 2026 is a **P110(AU)** at
+**Update, 2 December 2026:** that plug is now the Christmas tree's ("Sapin
+P110", scheduled in the Tapo app), and the iPad has a **P110M** at
+`192.168.168.101`. Add it in HA with the Tapo login, then rename it so its
+switch is `switch.ipad_charger`; the automation takes over, and the timer
+below goes.
+
+The first plug, bought in November 2026, is a **P110(AU)** at
 `192.168.168.98`, not a P110M like the others. Its firmware uses TP-Link's
 newer **TPAP** encryption, which python-kasa 0.12.0 (HA 2026.11) can't speak
 yet ([python-kasa#1590](https://github.com/python-kasa/python-kasa/issues/1590)),
