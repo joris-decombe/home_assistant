@@ -692,21 +692,6 @@ views:
                 perform_action: script.jodie_heater_turn_on
               grid_options:
                 columns: full
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: climate.heater_jodie
-                state: heat
-            card:
-              type: tile
-              entity: light.heater_jodie_display
-              name: Heater display
-              icon: mdi:led-on
-              color: amber
-              tap_action:
-                action: toggle
-              grid_options:
-                columns: full
           # Lights: tap toggles, hold opens brightness / colour temperature.
           # Xiaomi lights come from the Xiaomi Home "Singapore" entry (NZ).
           # Both ceiling lights (select.ceiling_lights and its scripts in
