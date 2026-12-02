@@ -206,3 +206,29 @@ OOM killer picks Cloudflared first (the Supervisor gives add-ons
 the Supervisor's watchdog restarts it within seconds; while the Pi is
 thrashing swap it can take minutes to reconnect (Cloudflare shows 1033 or
 502 meanwhile). Fixing the memory pressure fixes the tunnel.
+
+## Disabled: Tapo Control (2 December 2026, 23:10)
+
+**State:** both Tapo Control config entries (the Front Door hub `192.168.168.57`
+and the Garage hub `.97`) are disabled, by user, along with the unused
+integrations Google Cast, Thread, Radio Browser, IPP (the HP printer) and
+Analytics. Nothing from the cameras is in Home Assistant now: no battery
+levels, switches or settings, and the dashboards' **Cameras** tab and its
+alert badges show nothing (they weren't updating anyway since `tapo_events`
+and the streams were off). The hubs and cameras keep recording to their SD
+cards and the Tapo app works as before.
+
+**Why:** the Pi's memory (see the sections above). Tapo Control was the
+biggest integration that no longer did much.
+
+**Backup:** a manual backup, "Before disabling Tapo Control and unused
+integrations (2026-12-02)" (137 MB, on `hassio.local` and the R2 bucket), holds
+the working Tapo Control setup, including the hubs' login. Manual backups
+aren't rotated like the automatic ones; keep it if you move to a bigger Pi.
+On a new Pi, restore it (or just re-add the hubs with their IP and the Tapo
+cloud password; Third-Party Compatibility must be on in the Tapo app) and
+enable the entries again, then the stream and siren entities if you want them.
+
+**Re-enable:** Settings → Devices & services → each disabled integration →
+Enable. The dashboards (`config/dashboards/*.yaml`) still contain the Cameras
+tab, so they work again by themselves.

@@ -105,7 +105,10 @@ Pi within minutes (even SSH), so since 2026-11-07:
   Tapo Control camera streams were the suspect: **live view is disabled**
   (`docs/tapo-cameras.md`).
 - Disabled config entries: **HACS** (enable it to install or update cards,
-  then disable it again), go2rtc, Apple TV and the Deco router's UPnP. The
+  then disable it again), go2rtc, Apple TV and the Deco router's UPnP, and
+  since 2 December 2026 **Tapo Control** (so no camera entities, battery
+  levels or Cameras tab; `docs/tapo-cameras.md`), Google Cast, Thread, Radio
+  Browser, IPP and Analytics, all for memory. The
   apexcharts card loads from `/local/community/apexcharts-card/`, not
   `/hacsfiles/`, so it works with HACS off.
 - Matter Server came back, stopped, with the old SD data.
