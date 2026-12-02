@@ -1111,6 +1111,11 @@ views:
             icon: mdi:heat-pump
             color: deep-orange
           - <<: *device
+            entity: sensor.jodies_room_jodies_heater_current_consumption
+            name: Jodie's heater
+            icon: mdi:radiator
+            color: deep-orange
+          - <<: *device
             entity: sensor.smart_plug_ordi_current_consumption
             name: Computer
             icon: mdi:desktop-tower-monitor
@@ -1174,7 +1179,7 @@ views:
             color: green
           - <<: *today
             entity: sensor.heat_pumps_today
-            name: Heat pumps
+            name: Heating
             icon: mdi:heat-pump
             color: deep-orange
           - <<: *today

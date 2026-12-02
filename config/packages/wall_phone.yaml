@@ -100,14 +100,18 @@ template:
   # Dining room report energy over ECHONET Lite (Hall's adapter doesn't).
   # The daily meters are utility_meter helpers created in the UI.
   - sensor:
-      - name: Heat pumps today
+      # The heat pumps and Jodie's heater (its plug's daily meter, which is
+      # unavailable while the plug is cut by day, so it counts as 0).
+      # The entity ID stays sensor.heat_pumps_today.
+      - name: Heating today
         unique_id: wall_phone_heat_pumps_today
         icon: mdi:heat-pump
         unit_of_measurement: kWh
         device_class: energy
         state: >
           {{ (states('sensor.living_room_heat_pump_today') | float(0)
-              + states('sensor.dining_room_heat_pump_today') | float(0)) | round(1) }}
+              + states('sensor.dining_room_heat_pump_today') | float(0)
+              + states('sensor.jodies_room_jodies_heater_today_s_consumption') | float(0)) | round(1) }}
 
   # The Alpha ESS battery's charge level, named after what it's doing
   # ("Charging 1.9 kW", "Discharging 640 W", "Battery idle") so the Battery

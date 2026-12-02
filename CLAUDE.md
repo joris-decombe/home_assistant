@@ -150,7 +150,8 @@ the panorama no longer lines up under it.
   `weather.get_forecasts`. Excluded from the recorder.
 - `select.ceiling_lights` and its scripts: Off / Night / Full for both Yeelight
   ceiling lights.
-- `sensor.heat_pumps_today`.
+- `sensor.heat_pumps_today` (named "Heating today": the two heat pumps plus
+  Jodie's heater from its plug's daily meter; the entity ID kept its old name).
 - `sensor.home_battery`: the Alpha ESS charge level, with a templated name
   ("Charging 1.9 kW", "Discharging 640 W", "Battery idle") and icon, so the
   Battery sensor card on both Home views shows the rate too.

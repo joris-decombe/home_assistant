@@ -770,6 +770,13 @@ views:
       tap_action: *id004
       grid_options: *id005
     - type: tile
+      entity: sensor.jodies_room_jodies_heater_current_consumption
+      name: Jodie's heater
+      icon: mdi:radiator
+      color: deep-orange
+      tap_action: *id004
+      grid_options: *id005
+    - type: tile
       entity: sensor.smart_plug_ordi_current_consumption
       name: Computer
       icon: mdi:desktop-tower-monitor
@@ -1325,6 +1332,7 @@ views:
       name: Aquarium
     - sensor.smart_plug_tv_current_consumption
     - sensor.aquarium_light_current_consumption
+    - sensor.jodies_room_jodies_heater_current_consumption
   - type: entities
     title: Energy This Month
     icon: mdi:lightning-bolt
