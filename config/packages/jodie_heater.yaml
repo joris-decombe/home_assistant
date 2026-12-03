@@ -58,6 +58,11 @@ automation:
       - trigger: time
         at: "07:30:00"
     conditions:
+      # Plug already cut (by the plug-off-by-day automation after 7:00): the
+      # heater is unavailable on purpose, and that isn't a failure.
+      - condition: state
+        entity_id: switch.jodies_room_jodies_heater
+        state: "on"
       - condition: not
         conditions:
           - condition: state
