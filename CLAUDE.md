@@ -26,6 +26,20 @@ the UI or API, not in this repo: `.storage/`, integrations and UI helpers.
   views start on the wall phone; the Home layout and the Climate, Energy,
   Music and System views start on the iPad. Change the source, then copy.
 
+## Pull requests
+
+**Every change to this repo goes through a pull request.** Work on a branch,
+commit, push it and open a PR against `main` (`gh pr create`); never commit
+straight to `main`, and don't leave finished work on a local branch. That
+holds for small changes, doc-only changes, and changes already pushed to the
+Pi: the PR is how the repo catches up with what runs there.
+
+Before copying a package or dashboard to the Pi, diff the Pi's copy against
+your branch. If it has changes your branch lacks, another branch put them
+there: build on that branch (or merge it) rather than overwrite them. On 3
+December 2026 an unmerged branch's `jodie_heater.yaml` replaced PR #50's on
+the Pi and its heater-display trigger was lost.
+
 ## Pushing changes to the Pi
 
 **Dashboards** (storage-mode Lovelace, pushed over the WebSocket API):
