@@ -118,6 +118,11 @@ Pi within minutes (even SSH), so since 2026-11-07:
   down twice with swap half full; see `docs/jodie-heater.md` (History). The
   Tapo Control camera streams were the suspect: **live view is disabled**
   (`docs/tapo-cameras.md`).
+- Disabled entities (4 December 2026, unused, for SD writes): every Tapo
+  plug's `_voltage` and `_current` sensor, `sensor.ipad_pressure`, and
+  Alpha ESS's `poll_tick_count` and `last_full_poll`. The plugs report every
+  5 s: those 17 made about 95,000 of the recorder's 172,000 rows a day.
+  Their power (`_current_consumption`) and energy sensors stay.
 - Disabled config entries: **HACS** (enable it to install or update cards,
   then disable it again), go2rtc, Apple TV and the Deco router's UPnP, and
   since 2 December 2026 **Tapo Control** (so no camera entities, battery
