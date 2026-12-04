@@ -11,8 +11,10 @@
 #   that.
 # So the morning off doesn't rely on one command at 7:00: from 7:00 to 7:30
 # it turns the heater off every 5 minutes for as long as it's on (and as
-# soon as HA is back, if it restarted around 7), and at 7:30 it cuts the
+# soon as HA is back, if it restarted around 7), and at 7:10 it cuts the
 # power at the heater's P110M plug (added 1 Dec 2026) if it still isn't off.
+# (7:30 until 4 Dec 2026: that morning HA's link froze on "heat", the off
+# commands went nowhere, and the plug was cut by hand at 7:15.)
 # Turning it on by hand before 7:30 gets it turned off again. The plug also
 # stays off by day (the heater whines when off but powered) and is power-
 # cycled when the heater is lost or ghost-heats (see below).
@@ -26,8 +28,8 @@ automation:
     description: Turns Jodie's heater off from 7:00, retrying every 5 minutes until 7:30.
     mode: single
     triggers:
-      - trigger: time
-        at: "07:00:00"
+      # Fires at 7:00:00 too (a separate 7:00 trigger ran into it: "Already
+      # running").
       - trigger: time_pattern
         minutes: /5
       - trigger: homeassistant
@@ -52,12 +54,17 @@ automation:
 
   - id: jodie_heater_morning_check
     alias: Jodie's heater morning check
-    description: At 7:30, cuts the power to Jodie's heater at its plug if it still isn't off.
+    description: At 7:10, cuts the power to Jodie's heater at its plug if it still isn't off.
     mode: single
     triggers:
       - trigger: time
-        at: "07:30:00"
+        at: "07:10:00"
     conditions:
+      # Plug already cut (by the plug-off-by-day automation after 7:00): the
+      # heater is unavailable on purpose, and that isn't a failure.
+      - condition: state
+        entity_id: switch.jodies_room_jodies_heater
+        state: "on"
       - condition: not
         conditions:
           - condition: state
@@ -71,8 +78,8 @@ automation:
         data:
           title: Jodie's heater was cut at the plug
           message: >-
-            It was still "{{ states('climate.heater_jodie') }}" at 7:30 after
-            half an hour of off commands, so its plug is off until 17:00.
+            It was still "{{ states('climate.heater_jodie') }}" at 7:10 after
+            10 minutes of off commands, so its plug is off until 17:00.
 
   # The heater whines when it's off but powered, so its plug is off by day.
   # It needs power to be switched on, so the plug comes back at 17:00 (the
@@ -90,8 +97,9 @@ automation:
         to: "off"
         for:
           minutes: 2
+      # Already off before 7:00 (no heat -> off to trigger on).
       - trigger: time
-        at: "07:30:00"
+        at: "07:10:00"
     conditions:
       - condition: time
         after: "07:00:00"

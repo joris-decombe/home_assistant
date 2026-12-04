@@ -63,6 +63,12 @@ template:
           {% else %}{{ {'Night': 'mdi:weather-night', 'Full': 'mdi:ceiling-light-multiple'}
                        .get(this.state, 'mdi:ceiling-light-multiple-outline') }}{% endif %}
         options: "{{ ['off', 'Night', 'Full'] }}"
+        # Xiaomi's cloud drops both lights for 10-20 s a few times a day; read
+        # as "off" then, the card flickered and a tap did the opposite.
+        availability: >
+          {{ ['light.yeelink_sg_594287415_ceiling22_s_2_light',
+              'light.yeelink_sg_594289920_ceiling22_s_2_light']
+             | select('has_value') | list | count > 0 }}
         state: >
           {% set on = ['light.yeelink_sg_594287415_ceiling22_s_2_light',
                        'light.yeelink_sg_594289920_ceiling22_s_2_light']

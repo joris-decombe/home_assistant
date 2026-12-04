@@ -26,6 +26,20 @@ the UI or API, not in this repo: `.storage/`, integrations and UI helpers.
   views start on the wall phone; the Home layout and the Climate, Energy,
   Music and System views start on the iPad. Change the source, then copy.
 
+## Pull requests
+
+**Every change to this repo goes through a pull request.** Work on a branch,
+commit, push it and open a PR against `main` (`gh pr create`); never commit
+straight to `main`, and don't leave finished work on a local branch. That
+holds for small changes, doc-only changes, and changes already pushed to the
+Pi: the PR is how the repo catches up with what runs there.
+
+Before copying a package or dashboard to the Pi, diff the Pi's copy against
+your branch. If it has changes your branch lacks, another branch put them
+there: build on that branch (or merge it) rather than overwrite them. On 3
+December 2026 an unmerged branch's `jodie_heater.yaml` replaced PR #50's on
+the Pi and its heater-display trigger was lost.
+
 ## Pushing changes to the Pi
 
 **Dashboards** (storage-mode Lovelace, pushed over the WebSocket API):
@@ -104,6 +118,11 @@ Pi within minutes (even SSH), so since 2026-11-07:
   down twice with swap half full; see `docs/jodie-heater.md` (History). The
   Tapo Control camera streams were the suspect: **live view is disabled**
   (`docs/tapo-cameras.md`).
+- Disabled entities (4 December 2026, unused, for SD writes): every Tapo
+  plug's `_voltage` and `_current` sensor, `sensor.ipad_pressure`, and
+  Alpha ESS's `poll_tick_count` and `last_full_poll`. The plugs report every
+  5 s: those 17 made about 95,000 of the recorder's 172,000 rows a day.
+  Their power (`_current_consumption`) and energy sensors stay.
 - Disabled config entries: **HACS** (enable it to install or update cards,
   then disable it again), go2rtc, Apple TV and the Deco router's UPnP, and
   since 2 December 2026 **Tapo Control** (so no camera entities, battery
@@ -232,10 +251,19 @@ Tapo plugs are P110M (KLAP) and work.
   on **Tuya Local** (`make-all/tuya-local`, a HACS custom repository), local
   at `.54`, protocol 3.3 (keep it pinned, not auto). It reports no power or
   energy. `config/packages/jodie_heater.yaml` turns it off from 07:00,
-  retrying every 5 minutes (and after an HA restart) until 07:30, when it
-  notifies `mobile_app_plop` if it's still not off, and, if it's on, its
-  display off at 20:30; its watchdog reloads the entry after 15 minutes
-  unavailable. **`docs/jodie-heater.md`** is the troubleshooting guide:
+  retrying every 5 minutes (and after an HA restart); at 07:10 it
+  cuts its plug and notifies `mobile_app_plop` if it's still not off, and,
+  if it's on, its display off at 20:30; its watchdog reloads the entry after
+  15 minutes unavailable. Since 1 December 2026 it sits behind a **P110M
+  plug** (`switch.jodies_room_jodies_heater`, live watts): its state can
+  freeze for hours without going unavailable, and only cutting its power
+  clears that (it boots off, HA reconnects by itself). The plug is **off by
+  day** (07:00-17:00, once the heater is off; it whines when off but
+  powered), and is power-cycled (`script.jodie_heater_power_cycle`) when HA
+  sees it off but drawing over 100 W, or loses it for 45 minutes with the
+  plug on. The dashboards show a "Turn on Jodie's heater" tile while it is
+  unavailable (`script.jodie_heater_turn_on`: plug on, wait for HA to
+  reconnect, heat). **`docs/jodie-heater.md`** is the troubleshooting guide:
   symptoms by error code, `scripts/tuya_probe.py` (status, live listen, LAN
   scan, HA history, run in the HA container) and
   `scripts/tuya_local_entry.py` (re-key after a re-pair, disable/enable).
@@ -288,7 +316,12 @@ Tapo plugs are P110M (KLAP) and work.
   share a fitted sun curve × met.no's hourly conditions (factors measured
   against the panels in November 2026), no solar forecast integration.
   `input_boolean.car_solar_charging`
-  marks a session it started, so it never stops a Charge now turned on by hand.
+  marks a session it started, so it never stops a Charge now turned on by hand;
+  only an Evnex off lasting 20 minutes (or a tap) ends it, as Evnex's switch
+  reads off for 5-10 minutes whenever its cloud times out. A Charge now
+  turned off by hand holds solar charging off
+  (`input_boolean.car_solar_charging_held`, "Solar paused" on the
+  dashboards, tap to resume) until the car is unplugged or 04:00.
   Its three automations were off from 13 to 26 November 2026 to try the
   Evnex charger's own solar diversion, which only charges once the home
   battery is full; they're back on. Charge now overrides that diversion

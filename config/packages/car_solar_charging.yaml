@@ -41,13 +41,28 @@
 # Both clouds poll, so the readings lag by a minute (Alpha ESS) to ~5 (Evnex).
 #
 # It only stops charging it started itself: a Charge now turned on by hand is
-# left alone. Copy to /config/packages/ and reload automations and input
-# booleans.
+# left alone. And a Charge now turned off by hand (dashboard, app or Assist)
+# is left off: no solar session starts until the car is unplugged or 04:00
+# the next day (input_boolean.car_solar_charging_held, which the dashboards
+# show as "Solar paused"; tap it to let solar charging start again). On 29
+# November 2026 it turned the car back on 9 to 30 minutes after each of three
+# stops by hand.
+#
+# Evnex's Charge now reads off for 5 to 10 minutes whenever its cloud times
+# out (the integration drops the override it couldn't fetch, then gets it
+# back on the next poll): five times from 1 to 4 December 2026. That used to
+# end the solar session, so the stop at the floor never came. Only an off
+# that lasts 20 minutes, or one by hand, ends it now.
+#
+# Copy to /config/packages/ and reload automations and input booleans.
 
 input_boolean:
   car_solar_charging:
     name: Car charging from solar
     icon: mdi:solar-power-variant
+  car_solar_charging_held:
+    name: Solar charging paused
+    icon: mdi:pause-circle-outline
 
 template:
   - binary_sensor:
@@ -166,6 +181,10 @@ automation:
       - condition: state
         entity_id: binary_sensor.garage_joris_home_charger_plugged_in
         state: "on"
+      # Turned off by hand since the car was plugged in.
+      - condition: state
+        entity_id: input_boolean.car_solar_charging_held
+        state: "off"
       - condition: state
         entity_id: sensor.garage_joris_home_charger_charger_network_status
         state: online
@@ -237,20 +256,74 @@ automation:
   # Unplugged, or Charge now turned off some other way: the solar session is over.
   - id: car_solar_charging_clear
     alias: Clear car solar charging
-    description: Clears the solar-charging flag when the car is unplugged or Charge now goes off.
+    description: Clears the solar-charging flag when the car is unplugged, Charge now is turned off by hand, or it stays off for 20 minutes.
     mode: single
     triggers:
       - trigger: state
         entity_id: binary_sensor.garage_joris_home_charger_plugged_in
         to: "off"
+      # Not a short off: that's Evnex's cloud timing out (see the top).
       - trigger: state
         entity_id: switch.garage_joris_home_charger_charge_now
+        from: "on"
         to: "off"
+        for:
+          minutes: 20
+      - trigger: state
+        entity_id: switch.car_charge_now
+        from: "on"
+        to: "off"
+        id: dashboard
     conditions:
       - condition: state
         entity_id: input_boolean.car_solar_charging
         state: "on"
+      # From the dashboard switch, only a person's tap (the stop above goes
+      # through it too, and clears the flag itself).
+      - "{{ trigger.id != 'dashboard' or trigger.to_state.context.user_id is not none }}"
     actions:
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.car_solar_charging
+
+  # Charge now turned off by a person while the car is plugged in: no solar
+  # session until it's unplugged or 04:00 (see the top). Only a person's
+  # change has a user in its context; Evnex's own flips and the automations
+  # don't.
+  - id: car_solar_charging_hold
+    alias: Hold car solar charging after a stop by hand
+    description: Stops solar charging from turning Charge now back on after someone turned it off, until the car is unplugged or 04:00.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: switch.car_charge_now
+        from: "on"
+        to: "off"
+    conditions:
+      - "{{ trigger.to_state.context.user_id is not none }}"
+      - condition: state
+        entity_id: binary_sensor.garage_joris_home_charger_plugged_in
+        state: "on"
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.car_solar_charging_held
+
+  - id: car_solar_charging_release
+    alias: Release the car solar charging hold
+    description: Lets solar charging start again once the car is unplugged, and every day at 04:00.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.garage_joris_home_charger_plugged_in
+        to: "off"
+      - trigger: time
+        at: "04:00:00"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.car_solar_charging_held
+        state: "on"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.car_solar_charging_held
