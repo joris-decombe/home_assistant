@@ -57,7 +57,7 @@ views:
         {%- if f.wind_speed | float(0) > ns.peak %}{% set ns.peak = f.wind_speed | float(0) %}{% set ns.peak_t = f.datetime %}{% endif %}
         {%- endfor %}
         {%- set up = is_state('sun.sun', 'above_horizon') %}
-        ## {{ now().strftime('%H:%M') }} · {{ now().strftime('%a %-d %b') }} · <ha-icon icon="mdi:weather-sunset-{{ 'down' if up else 'up' }}"></ha-icon> {{ as_timestamp(state_attr('sun.sun', 'next_setting' if up else 'next_rising')) | timestamp_custom('%H:%M') }}
+        ## {{ now().strftime('%H:%M') }} · {{ now().strftime('%a %-d %b') }} · <ha-icon icon="mdi:weather-sunset-{{ 'down' if up else 'up' }}"></ha-icon> {{ state_attr('sun.sun', 'next_setting' if up else 'next_rising') | as_timestamp(none) | timestamp_custom('%H:%M', true, '') }}
         {% if ok %}<ha-icon icon="mdi:{{ icons.get(states('weather.forecast_home'), 'weather-cloudy') }}"></ha-icon> {{ states('weather.forecast_home') | replace('-', ' ') | replace('partlycloudy', 'partly cloudy') | capitalize }} {{ w.temperature | round(0) | int }}° · <ha-icon icon="mdi:weather-windy"></ha-icon> **{{ dirs[i0] }} {{ w.wind_speed | float(0) | round(0) | int }} km/h**
         {%- set rain = fc[:12] | map(attribute='precipitation') | map('float', 0) | sum %} · <ha-icon icon="mdi:water"></ha-icon> {{ '%.1f mm/12 h' | format(rain) if rain >= 0.1 else 'dry 12 h' }}<br>
         {%- if ns.turn %}Turning **{{ dirs[sector(ns.turn.wind_bearing) | int] }}** ~{{ when(ns.turn.datetime) }}{% else %}Steady {{ dirs[i0] }}{% endif %}
@@ -950,10 +950,14 @@ views:
             {%- if is_state('input_boolean.car_solar_charging', 'on') %}
             ## ☀️ Charging from solar
             Stops when the battery drops below **{{ floor | int }}%** (it's at {{ soc | int }}%),
-            or the house imports over 1 kW for 5 minutes.
+            or the house imports over 500 W for 2 minutes.
             {%- elif is_state('switch.garage_joris_home_charger_charge_now', 'on') %}
             ## ⚡ Charge now is on
             Turned on by hand or by the app, so solar charging leaves it alone.
+            {%- elif plugged and is_state('input_boolean.car_solar_charging_held', 'on') %}
+            ## ⏸️ Solar charging paused
+            Charge now was turned off by hand, so solar charging waits until the car
+            is unplugged or 4 am. *Resume solar charging* lets it start sooner.
             {%- else %}
             ## {{ '🔌 Waiting for spare solar' if plugged else '🚗 Car not plugged in' }}
             {{ check(soc >= start) }} Battery at {{ start | int }}%+ · **{{ soc | int }}%**<br>
@@ -961,6 +965,25 @@ views:
             {{ check(floor < 95) }} Sun left to refill the battery · **down to {{ floor | int }}%**<br>
             {{ check(plugged) }} Car plugged in
             {%- endif %}
+        # Charge now turned off by hand (car_solar_charging.yaml): a tap lets
+        # solar charging start again before the car is unplugged.
+        - type: tile
+          entity: input_boolean.car_solar_charging_held
+          name: Resume solar charging
+          icon: mdi:play-circle-outline
+          color: amber
+          hide_state: true
+          tap_action:
+            action: perform-action
+            perform_action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.car_solar_charging_held
+          visibility:
+            - condition: state
+              entity: input_boolean.car_solar_charging_held
+              state: "on"
+          grid_options:
+            columns: full
         - type: tile
           entity: sensor.car_charger
           name: Charger

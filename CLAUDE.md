@@ -232,7 +232,7 @@ Tapo plugs are P110M (KLAP) and work.
   on **Tuya Local** (`make-all/tuya-local`, a HACS custom repository), local
   at `.54`, protocol 3.3 (keep it pinned, not auto). It reports no power or
   energy. `config/packages/jodie_heater.yaml` turns it off from 07:00,
-  retrying every 5 minutes (and after an HA restart) until 07:30, when it
+  retrying every 5 minutes (and after an HA restart); at 07:10 it
   cuts its plug and notifies `mobile_app_plop` if it's still not off, and,
   if it's on, its display off at 20:30; its watchdog reloads the entry after
   15 minutes unavailable. Since 1 December 2026 it sits behind a **P110M
@@ -297,7 +297,12 @@ Tapo plugs are P110M (KLAP) and work.
   share a fitted sun curve × met.no's hourly conditions (factors measured
   against the panels in November 2026), no solar forecast integration.
   `input_boolean.car_solar_charging`
-  marks a session it started, so it never stops a Charge now turned on by hand.
+  marks a session it started, so it never stops a Charge now turned on by hand;
+  only an Evnex off lasting 20 minutes (or a tap) ends it, as Evnex's switch
+  reads off for 5-10 minutes whenever its cloud times out. A Charge now
+  turned off by hand holds solar charging off
+  (`input_boolean.car_solar_charging_held`, "Solar paused" on the
+  dashboards, tap to resume) until the car is unplugged or 04:00.
   Its three automations were off from 13 to 26 November 2026 to try the
   Evnex charger's own solar diversion, which only charges once the home
   battery is full; they're back on. Charge now overrides that diversion

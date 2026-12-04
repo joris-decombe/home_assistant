@@ -14,7 +14,7 @@ network. Home Assistant controls it locally, with no cloud, through
 | Device ID | `2245045250029165322d` |
 | Cloud account | Smart Life, device "Chambre Jodie (GPPH SERIES)" |
 | Plug | Tapo P110M "Jodie's Heater" (`switch.jodies_room_jodies_heater`, live watts in `sensor.jodies_room_jodies_heater_current_consumption`), added 1 Dec 2026, in front of the heater |
-| Automations | `config/packages/jodie_heater.yaml`: off from 07:00 (retrying until 07:30, then the plug is cut), plug off by day (07:00-17:00), display off at 20:30, watchdog reload after 15 min unavailable, power cycles (below) |
+| Automations | `config/packages/jodie_heater.yaml`: off from 07:00 (retrying every 5 minutes; at 07:10 the plug is cut if it still isn't off), plug off by day (07:00-17:00), display off at 20:30, watchdog reload after 15 min unavailable, power cycles (below) |
 | Manual | [Goldair Electronic Inverter Panel Heater with WiFi (Mitre 10 NZ)](https://ccapi.mitre10.co.nz/medias/sys_master/root/hb1/hea/9155343876126/297127_ItemAssem/297127-ItemAssem.pdf) |
 | Warranty | 3 years, Goldair NZ 0800 232 633 |
 
@@ -46,7 +46,7 @@ press needed; before that, two entry reloads and a button press did not
 help). It also whines when it is off but powered, so by day the plug is off.
 
 - **By day:** `jodie_heater_plug_off_by_day` cuts it 2 minutes after the
-  heater is off between 07:00 and 17:00 (also at 07:30 and at HA start);
+  heater is off between 07:00 and 17:00 (also at 07:10 and at HA start);
   `jodie_heater_plug_on_in_the_evening` restores it at 17:00 (and at HA start
   after 17:00 or before 07:00). It only cuts after heat → off, so switching
   the plug on by day doesn't cut it again. The heater is unavailable all day
@@ -54,8 +54,9 @@ help). It also whines when it is off but powered, so by day the plug is off.
 - **To use it by day:** the dashboards show a "Turn on Jodie's heater" tile
   while the heater is unavailable. It runs `script.jodie_heater_turn_on`:
   plug on, wait (up to 4 min) for HA to reconnect, then heat.
-- **7:30:** if the heater still isn't `off`, `jodie_heater_morning_check`
-  cuts the plug and notifies `mobile_app_plop`.
+- **7:10:** if the heater still isn't `off`, `jodie_heater_morning_check`
+  cuts the plug and notifies `mobile_app_plop` (7:30 until 4 December 2026,
+  when HA's link froze on `heat` and the plug was cut by hand at 7:15).
 - **`script.jodie_heater_power_cycle`:** plug off, 30 s, on, notify. Called
   by `jodie_heater_ghost_heat` (HA says `off`, but the plug reads over 100 W
   for 10 minutes; at most every 2 h) and `jodie_heater_unreachable_cycle`
