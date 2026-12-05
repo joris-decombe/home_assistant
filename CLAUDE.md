@@ -103,7 +103,10 @@ Pi within minutes (even SSH), so since 2026-11-07:
 - Disabled config entries: **HACS** (enable it to install or update cards,
   then disable it again), go2rtc, Apple TV and the Deco router's UPnP. The
   apexcharts card loads from `/local/community/apexcharts-card/`, not
-  `/hacsfiles/`, so it works with HACS off.
+  `/hacsfiles/`, so it works with HACS off. **On 4 December 2026 HACS had no
+  config entry at all** (its `.storage/hacs.*` data, last written 7
+  November, is still there): add it again in the UI (the owner does its
+  GitHub device sign-in) before installing anything, then disable it.
 - Matter Server came back, stopped, with the old SD data.
 - The originals are in `/config/backup-memtrim-20261107/`.
 
@@ -255,6 +258,14 @@ has the options. The other five Tapo plugs are P110M (KLAP) and work.
   on, since 22 November 2026), but it only covers the Mi fan and the Hub 2:
   the Yeelight lamps and the vacuum aren't supported, and central hub mode
   is China-only. Everything else still goes through the cloud.
+- **Evnex** runs **0.9.0.1 from the owner's fork** `joris-decombe/ha-evnex`:
+  upstream 0.9.0 plus hardbyte/ha-evnex#121, which keeps the last Charge now
+  override when the cloud times out (0.9.0 dropped it, so Charge now read
+  off for 5–10 minutes several times a day) or answers 429 (0.9.0 made every
+  Evnex entity unavailable). Copied over SSH on 4 December 2026, since HACS
+  had no entry; once HACS is back, add the fork as a custom repository.
+  Switch back to `hardbyte/ha-evnex` once a release includes #121. 0.9.0's
+  files are in `/config/backup-evnex-0.9.0/`.
 - **Alpha ESS** (solar and battery, in the basement), **Evnex** EV charger, and
   TP-Link/Tapo plugs. The Energy dashboard's devices and their live `stat_rate`
   power sensors feed the `power-sankey` cards.
