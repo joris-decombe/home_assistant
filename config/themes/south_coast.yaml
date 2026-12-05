@@ -41,7 +41,7 @@ South Coast:
   ha-badge-border-radius: 18px
   ha-dialog-border-radius: 24px
   modes:
-    light:
+    light: &coast_light
       primary-color: "#1f7a8c"
       accent-color: "#c8473a"
       primary-background-color: "#f2ede4"
@@ -60,7 +60,7 @@ South Coast:
       app-header-background-color: "#f2ede4"
       app-header-text-color: "#1d2a2e"
       app-header-selection-bar-color: "#1f7a8c"
-    dark:
+    dark: &coast_dark
       primary-color: "#5fb8c4"
       accent-color: "#ff8a6e"
       primary-background-color: "#0b1620"
@@ -79,3 +79,31 @@ South Coast:
       app-header-background-color: "#0b1620"
       app-header-text-color: "#e7eef0"
       app-header-selection-bar-color: "#5fb8c4"
+
+# The wall phone's two themes: the same colours with no light/dark modes, so
+# the dashboard's look doesn't depend on the phone's own dark-mode setting
+# (Android's sunset schedule got stuck). Its views set no theme; HA's default
+# theme is flipped at sunset and sunrise by the "Wall phone theme follows the
+# sun" automation (config/packages/wall_phone_kiosk.yaml), and the phone's
+# profile must stay on the default theme.
+South Coast Wall Day:
+  ha-view-sections-column-gap: 16px
+  ha-view-sections-row-gap: 16px
+  ha-card-border-radius: 18px
+  ha-card-border-width: 0px
+  ha-section-border-radius: 22px
+  ha-tile-icon-border-radius: 14px
+  ha-badge-border-radius: 18px
+  ha-dialog-border-radius: 24px
+  <<: *coast_light
+
+South Coast Wall Night:
+  ha-view-sections-column-gap: 16px
+  ha-view-sections-row-gap: 16px
+  ha-card-border-radius: 18px
+  ha-card-border-width: 0px
+  ha-section-border-radius: 22px
+  ha-tile-icon-border-radius: 14px
+  ha-badge-border-radius: 18px
+  ha-dialog-border-radius: 24px
+  <<: *coast_dark

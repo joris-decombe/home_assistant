@@ -457,6 +457,24 @@ views:
         - eco
         - away
       - type: target-temperature
+    - type: conditional
+      conditions:
+        - condition: state
+          entity: climate.heater_jodie
+          state:
+            - unavailable
+            - unknown
+      card:
+        type: tile
+        entity: script.jodie_heater_turn_on
+        name: Turn on Jodie's heater
+        icon: mdi:radiator
+        color: deep-orange
+        tap_action:
+          action: perform-action
+          perform_action: script.jodie_heater_turn_on
+        grid_options:
+          columns: full
   - type: grid
     cards:
     - type: heading
@@ -748,6 +766,13 @@ views:
       entity: sensor.dining_room_heat_pump_power
       name: Dining room heat pump
       icon: mdi:heat-pump
+      color: deep-orange
+      tap_action: *id004
+      grid_options: *id005
+    - type: tile
+      entity: sensor.jodies_room_jodies_heater_current_consumption
+      name: Jodie's heater
+      icon: mdi:radiator
       color: deep-orange
       tap_action: *id004
       grid_options: *id005
@@ -1195,20 +1220,7 @@ views:
     - type: picture-elements
       title: Front Door
       image_entity: image.camera_front_door_last_event
-      elements:
-      - type: icon
-        icon: mdi:play-circle
-        title: Live
-        tap_action:
-          action: more-info
-          entity: camera.camera_front_door_sd_stream_direct
-        style:
-          top: 50%
-          left: 50%
-          color: white
-          opacity: '0.85'
-          --mdc-icon-size: 72px
-          filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.6))
+      elements: []
     - type: entities
       show_header_toggle: false
       entities:
@@ -1244,20 +1256,7 @@ views:
     - type: picture-elements
       title: Garage
       image_entity: image.camera_garage_last_event
-      elements:
-      - type: icon
-        icon: mdi:play-circle
-        title: Live
-        tap_action:
-          action: more-info
-          entity: camera.camera_garage_sd_stream_direct
-        style:
-          top: 50%
-          left: 50%
-          color: white
-          opacity: '0.85'
-          --mdc-icon-size: 72px
-          filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.6))
+      elements: []
     - type: entities
       show_header_toggle: false
       entities:
@@ -1333,6 +1332,7 @@ views:
       name: Aquarium
     - sensor.smart_plug_tv_current_consumption
     - sensor.aquarium_light_current_consumption
+    - sensor.jodies_room_jodies_heater_current_consumption
   - type: entities
     title: Energy This Month
     icon: mdi:lightning-bolt
